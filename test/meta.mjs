@@ -95,7 +95,7 @@ const cases = [
 describe("HTML meta declarations", () => {
   for (const [name, source, encoding] of cases) {
     describe(name, () => {
-      const input = Uint8Array.from(source, (c) => c.charCodeAt(0));
+      const input = Uint8Array.from(source, (c) => c.codePointAt(0));
 
       it("sniffs the encoding with no options", () => {
         assert.equal(htmlEncodingSniffer(input), encoding ?? "windows-1252");
@@ -175,6 +175,12 @@ describe("HTML meta declaration boundaries", () => {
       "ISO-8859-16",
     ],
     [
+      "end of input after an attribute equals sign",
+      "<meta charset=",
+      "windows-1252",
+      "ISO-8859-16",
+    ],
+    [
       "charset followed by an attribute extending beyond the prescan limit",
       `<meta charset="windows-1253" unfinished="${"x".repeat(1024)}">`,
       "windows-1252",
@@ -182,7 +188,7 @@ describe("HTML meta declaration boundaries", () => {
     ],
   ]) {
     it(name, () => {
-      const input = Uint8Array.from(source, (c) => c.charCodeAt(0));
+      const input = Uint8Array.from(source, (c) => c.codePointAt(0));
       assert.equal(htmlEncodingSniffer(input), expected);
       assert.equal(
         htmlEncodingSniffer(input, { defaultEncoding: "ISO-8859-16" }),

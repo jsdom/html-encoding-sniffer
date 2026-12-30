@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import htmlEncodingSniffer from "../lib/html-encoding-sniffer.js";
 
 describe("XML ignores meta declarations", () => {
-  const input = Uint8Array.from('<meta charset="koi8">', (c) => c.charCodeAt(0));
+  const input = Uint8Array.from('<meta charset="koi8">', (c) => c.codePointAt(0));
 
   it("defaults to UTF-8", () => {
     assert.equal(htmlEncodingSniffer(input, { xml: true }), "UTF-8");
@@ -35,7 +35,7 @@ describe("XML default encoding", () => {
   const source = `<script src="script-utf8.js" charset="UTF-8"></script>
                   <script src="script-iso88591.js" charset="ISO-8859-1"></script>
                   <p>\xA9</p>`;
-  const input = Uint8Array.from(source, (c) => c.charCodeAt(0));
+  const input = Uint8Array.from(source, (c) => c.codePointAt(0));
 
   it("defaults to UTF-8", () => {
     assert.equal(htmlEncodingSniffer(input, { xml: true }), "UTF-8");
@@ -53,7 +53,7 @@ describe("XML default encoding", () => {
 });
 
 describe("XML rejects maxPrescanBytes", () => {
-  const input = Uint8Array.from('<?xml encoding="windows-1251"?>', (c) => c.charCodeAt(0));
+  const input = Uint8Array.from('<?xml encoding="windows-1251"?>', (c) => c.codePointAt(0));
 
   for (const maxPrescanBytes of [0, 1024, Infinity, -1, NaN, null, "1024"]) {
     it(`throws a TypeError for maxPrescanBytes: ${maxPrescanBytes}`, () => {

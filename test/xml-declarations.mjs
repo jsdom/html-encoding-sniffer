@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { TextEncoder } from "node:util";
 
 import { TextDecoder } from "@exodus/bytes/encoding.js";
+import { utf16fromString } from "@exodus/bytes/utf16.js";
 
 import htmlEncodingSniffer from "../lib/html-encoding-sniffer.js";
 
@@ -196,7 +197,7 @@ const declarations = [
 ];
 
 function bytes(string) {
-  return Uint8Array.from(string, (c) => c.charCodeAt(0));
+  return Uint8Array.from(string, (c) => c.codePointAt(0));
 }
 
 describe("XML declarations", () => {
@@ -220,7 +221,7 @@ describe("XML declarations", () => {
 for (const xml of [false, true]) {
   describe(`XML declarations with xml: ${xml}`, () => {
     for (let c = 0; c <= 0x20; c++) {
-      const character = String.fromCharCode(c);
+      const character = String.fromCodePoint(c);
 
       it(`accepts byte ${c} around the equals sign`, () => {
         const input = bytes(`<?xml encoding${character}=${character}"windows-1251"?>`);
@@ -242,7 +243,7 @@ for (const xml of [false, true]) {
     it("does not treat DEL or high bytes as whitespace around the equals sign", () => {
       // WebKit uses unsigned bytes here; Blink's signed `char` can incorrectly skip bytes >= 0x80.
       for (let c = 0x7f; c <= 0xff; c++) {
-        const character = String.fromCharCode(c);
+        const character = String.fromCodePoint(c);
         for (const input of [
           `<?xmlfoo encoding${character}="windows-1251"?>`,
           `<?xmlfoo encoding=${character}"windows-1251"?>`,
@@ -258,7 +259,7 @@ for (const xml of [false, true]) {
 
     it("rejects DEL and high bytes anywhere in the label", () => {
       for (let c = 0x7f; c <= 0xff; c++) {
-        const character = String.fromCharCode(c);
+        const character = String.fromCodePoint(c);
         for (const label of [
           `${character}windows-1251`,
           `windows${character}-1251`,
@@ -438,12 +439,8 @@ for (const xml of [false, true]) {
       });
 
       it(`decodes a complete ${encoding} document without a BOM`, () => {
-        const source = `<?xml version="1.0" encoding="${encoding}"?><p>日本語</p>`;
-        const input = new Uint8Array(source.length * 2);
-        const view = new DataView(input.buffer);
-        for (let i = 0; i < source.length; i++) {
-          view.setUint16(i * 2, source.charCodeAt(i), encoding === "UTF-16LE");
-        }
+        const source = `<?xml version="1.0" encoding="${encoding}"?><p>日本語𠮷</p>`;
+        const input = utf16fromString(source, encoding === "UTF-16LE" ? "uint8-le" : "uint8-be");
         const sniffedEncoding = htmlEncodingSniffer(input, { xml });
         assert.equal(sniffedEncoding, encoding);
         assert.equal(new TextDecoder(sniffedEncoding).decode(input), source);
